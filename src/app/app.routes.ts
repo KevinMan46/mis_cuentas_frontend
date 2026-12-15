@@ -9,25 +9,15 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/login').then((m) => m.Login),
   },
   {
+    path: 'ajustes',
+    canMatch: [() => inject(CONFIG).features.includes('ledger')],
+    canActivate: [guard({ permission: 'ledger:manage' })],
+    loadComponent: () => import('./features/settings/settings').then((m) => m.Settings),
+  },
+  {
     path: '',
-    pathMatch: 'full',
-    canActivate: [guard()],
-    loadComponent: () => import('./features/dashboard/home').then((m) => m.Home),
-  },
-  // example:start
-  {
-    path: 'example',
-    canMatch: [() => inject(CONFIG).features.includes('example')],
-    canActivate: [guard({ permission: 'example.read' })],
-    canDeactivate: [(page: { leave: () => boolean }) => !inject(Access).user() || page.leave()],
-    loadComponent: () => import('./features/example/records').then((m) => m.Records),
-  },
-  // example:end
-  {
-    path: 'files',
-    canMatch: [() => inject(CONFIG).features.includes('files')],
-    canActivate: [guard({ permission: 'files.read' })],
-    loadComponent: () => import('./features/files/files').then((m) => m.Files),
+    canMatch: [() => inject(CONFIG).features.includes('ledger')],
+    loadChildren: () => import('./features/ledger/ledger.routes').then((m) => m.ledgerRoutes),
   },
   ...['denied', 'expired', 'error', 'unavailable', '**'].map((path) => ({
     path,

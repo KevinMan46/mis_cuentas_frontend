@@ -7,7 +7,7 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "angular-template-frontend": {
+    "mis_cuentas_frontend": {
       "projectType": "application",
       "schematics": {},
       "root": "",
@@ -63,10 +63,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "angular-template-frontend:build:production"
+              "buildTarget": "mis_cuentas_frontend:build:production"
             },
             "development": {
-              "buildTarget": "angular-template-frontend:build:development"
+              "buildTarget": "mis_cuentas_frontend:build:development"
             }
           },
           "defaultConfiguration": "development"

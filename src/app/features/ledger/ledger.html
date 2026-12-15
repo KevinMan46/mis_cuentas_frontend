@@ -1,0 +1,175 @@
+@let c = owner();@let a = detail();@let home = section === 'home';@let stats = totals();
+<div class="bar heading">
+  <h1>{{ c ? fullname(c) : a ? title(a) : home ? 'Resumen' : ui.t(section) }}</h1>
+  <button class="primary" (click)="open()" [disabled]="busy() || !clients().length">
+    <i aria-hidden="true" class="pi pi-plus"></i> Registrar movimiento
+  </button>
+</div>
+@if (notice()) {
+  <p class="hint" role="status">{{ notice() }}</p>
+}
+@if (error()) {
+  <p role="alert">{{ error() }} <button (click)="reload()">Reintentar</button></p>
+}
+@if (busy()) {
+  <p role="status">Cargando…</p>
+} @else if (!error() || clients().length) {
+  @if (!complete()) {
+    <p role="status">
+      Resumen no disponible. Completa los listados antes de consultar los totales.
+    </p>
+    @if (nextClient()) {
+      <button (click)="more('clients')">Cargar más clientes</button>
+    }
+    @if (nextAccount()) {
+      <button (click)="more('accounts')">Cargar más cuentas</button>
+    }
+  }
+  @if (home && complete()) {
+    <app-dashboard [stats]="stats" [clients]="clients().length" [accounts]="accounts().length" />
+  }
+  <div class="bar">
+    @if (home || (section === 'clientes' && !c) || !clients().length) {
+      <button (click)="open('clients')">
+        <i aria-hidden="true" class="pi pi-user-plus"></i> Nuevo cliente
+      </button>
+    }
+    @if (!a && clients().length) {
+      <button (click)="open('accounts', clientKey(), '')">
+        <i aria-hidden="true" class="pi pi-wallet"></i> Nueva cuenta
+      </button>
+    }
+    @if (c || a) {
+      <button class="positive" (click)="open()">+ Aumentar</button>
+      <button class="negative" (click)="open('inputs', clientKey(), accountKey(), true)">
+        − Disminuir
+      </button>
+      <button
+        (click)="
+          open(c ? 'clients' : 'accounts', clientKey(), accountKey(), false, c || a || undefined)
+        "
+      >
+        Editar
+      </button>
+      <button
+        (click)="
+          open(
+            c ? 'clients' : 'accounts',
+            clientKey(),
+            accountKey(),
+            false,
+            c || a || undefined,
+            true
+          )
+        "
+      >
+        Eliminar
+      </button>
+    }
+  </div>
+  @if (c || a) {
+    <section class="panel mt-4">
+      @if (c) {
+        <p>{{ c.phone || 'Sin teléfono' }}</p>
+      }
+      @if (a) {
+        <a [routerLink]="['/clientes', a.client_id]"
+          >← {{ names().get(a.client_id) || 'Cliente #' + a.client_id }}</a
+        >
+        <p>Saldo inicial {{ soles(cents(a.initial_amount)) }}</p>
+      }
+      @let b = a ? cents(a.balance) : total();
+      <strong class="amount" [class]="tone(b)">{{ state(b) }} · {{ soles(b) }}</strong>
+    </section>
+  }
+  @if (home || (section === 'clientes' && !c)) {
+    <h2>Clientes</h2>
+    <div class="bar">
+      <label
+        >Buscar entre clientes cargados<input
+          type="search"
+          placeholder="Nombre o teléfono"
+          [(ngModel)]="search"
+      /></label>
+      <button [attr.aria-pressed]="sort()" (click)="sort.set(!sort())">Nombre A–Z</button>
+      <button
+        [disabled]="!complete()"
+        [attr.aria-pressed]="pending()"
+        (click)="pending.set(!pending())"
+      >
+        Consultar pendientes
+      </button>
+    </div>
+    <app-clients
+      [people]="people()"
+      [complete]="complete()"
+      [balances]="stats.balances"
+      (quick)="open('inputs', $event.client, '', $event.negative)"
+    />
+  }
+  @if (c || (section === 'cuentas' && !a)) {
+    @if (c) {
+      <h2>Cuentas</h2>
+    }
+    <app-accounts
+      [accounts]="c ? scoped() : accounts()"
+      [names]="names()"
+      (quick)="open('inputs', $event.account.client_id, $event.account.id, $event.negative)"
+    />
+  }
+  @if (section === 'movimientos') {
+    <div class="bar my-4">
+      <label
+        >Cliente<select [ngModel]="clientKey()" (ngModelChange)="select($event, true)">
+          <option value="">Selecciona un cliente</option>
+          @for (person of clients(); track person.id) {
+            <option [value]="person.id">{{ fullname(person) }} · #{{ person.id }}</option>
+          }
+        </select></label
+      >
+      <label
+        >Cuenta<select [ngModel]="accountKey()" (ngModelChange)="select($event)">
+          <option value="">Todas las cuentas</option>
+          @for (acc of scoped(); track acc.id) {
+            <option [value]="acc.id">{{ title(acc) }}</option>
+          }
+        </select></label
+      >
+    </div>
+  }
+  @if (clientKey()) {
+    <h2>Historial de movimientos</h2>
+    <p>Filtros sobre movimientos cargados · Orden por ID descendente · Hora de Lima</p>
+    <div class="bar">
+      <label>Descripción<input type="search" [(ngModel)]="filter" /></label>
+      <label
+        >Signo<select [(ngModel)]="sign">
+          <option value="">Ambos</option>
+          <option value="positive">Positivos</option>
+          <option value="negative">Negativos</option>
+        </select></label
+      >
+      <label>Desde<input type="date" [(ngModel)]="from" /></label
+      ><label>Hasta<input type="date" [(ngModel)]="until" /></label>
+    </div>
+    <app-movements
+      [history]="history()"
+      [loading]="loading()"
+      (inspect)="inspect($event.row, $event.remove)"
+    />
+    @if (nextInput()) {
+      <button (click)="loadHistory(true)" [disabled]="loading()">Cargar más</button>
+    }
+  }
+}
+@if (draft(); as d) {
+  <app-editor
+    [draft]="d"
+    [notice]="notice()"
+    [partial]="!complete()"
+    [clients]="clients()"
+    [accounts]="accounts()"
+    (closed)="closeEditor($event)"
+    (saved)="saved($event)"
+  />
+}

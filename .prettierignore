@@ -10,3 +10,5 @@ products
 *.cdx.json
 debug.*
 
+
+contracts/ledger.json

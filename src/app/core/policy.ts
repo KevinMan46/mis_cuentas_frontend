@@ -42,6 +42,7 @@ export class Access {
   private current = signal<Identity | null>(null);
   readonly user = this.current.asReadonly();
   readonly ended = new Subject<void>();
+  generation = 0;
   token = '';
   private timer?: ReturnType<typeof setTimeout>;
   private router = inject(Router);
@@ -57,6 +58,7 @@ export class Access {
   }
   clear(expired = false) {
     clearTimeout(this.timer);
+    this.generation++;
     this.token = '';
     this.current.set(null);
     this.ended.next();

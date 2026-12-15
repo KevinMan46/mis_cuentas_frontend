@@ -1,27 +1,12 @@
-# Despliegue
+# Publicar la SPA
 
-## Nginx estático y Docker
+1. Ejecuta npm run check, docker compose config -q y npm run docker desde el producto. Valida `docker run --rm --entrypoint nginx mis-cuentas-frontend:local -t`.
+2. En la red privada de Compose registra FastAPI con alias DNS backend y puerto interno 8000. Si está en otro proyecto de Compose conecta ambos servicios a una red Docker común mediante la configuración de infraestructura. El compose entregado solo define web. Conserva MariaDB en una red privada separada. Autoriza el dominio público en trusted_hosts de FastAPI.
+3. Ejecuta `docker compose up -d --build web`. El servicio expone 127.0.0.1:8080. Termina TLS en el proxy autorizado del mismo host, restringe Host al dominio del producto, redirige HTTP a HTTPS y conserva Host y Authorization. Usa un canal protegido para cualquier salto fuera de la red privada de confianza. Revisa límites por IP en el proxy porque FastAPI podría ver únicamente la dirección del proxy.
+4. Ejecuta `node scripts/smoke.mjs`. Verifica /health, login, una lectura autenticada y logout en preproducción. Comprueba que errores de API nunca devuelvan HTML de la SPA. El health check de web solo prueba Nginx. Supervisa también la disponibilidad del backend. Conserva el digest anterior y su config.json para reversión.
 
-`npm run build` produce browser/ con archivos estáticos. En un Nginx dedicado instala el contenido en /usr/share/nginx/html, usa deploy/nginx.conf con módulo http_sub, comprueba nginx -t y termina TLS en un borde que fuerce HTTPS. Reserva /api para el backend en el borde. Sin backend Nginx devuelve 404. Para otra base configura también su exclusión del fallback.
+Nginx usa DNS interno de Docker, envía /api/v1/ al destino fijo backend:8000 y rechaza el resto de /api. El runtime sin root usa /tmp, CSP con nonce por documento, Trusted Types, no-store en API y configuración, y caché inmutable en recursos versionados. Evita registrar cuerpos, identificadores o cabeceras privadas en la infraestructura.
 
-```sh
-docker compose config -q
-docker compose up -d --build
-node scripts/smoke.mjs
-docker compose down
-```
+## Dos orígenes
 
-Compose publica solo 127.0.0.1:8080. El contenedor usa nginx sin root, raíz de solo lectura y /tmp temporal. /health comprueba hosting, no el backend. El montaje config.json es público y de solo lectura. El proxy debe conservar cabeceras y servir JS/CSS con MIME correcto. Nginx inyecta $request_id en cabecera y HTML por respuesta, sin cachear index ni config. No publicar CSP_NONCE como valor fijo. Solo assets con hash se conservan un año. Revisa rutas y extensiones añadidas. Prueba que un segundo GET devuelve otro nonce.
-
-## Alternativas
-
-| Destino                                   | Procedimiento y diferencia                                                                                                                                        |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Caddy / VPS Linux / on-premise            | Usa reverse_proxy hacia el contenedor, configura certificado válido, red privada y endurecimiento del host. En Caddy valida también la propagación de CSP.        |
-| Railway / Render                          | Despliega Dockerfile, configura puerto interno 8080, health /health y TLS del balanceador. Si la plataforma exige otro puerto ajusta listen y healthcheck juntos. |
-| Cloudflare Pages / Netlify                | Publica browser, excluye API de la reescritura y usa función de borde para nonce y cabeceras. Revisa caché CDN por ruta.                                          |
-| AWS / Azure / Google Cloud / Oracle Cloud | Usa contenedor tras balanceador o almacenamiento privado con CDN, HTTPS, control del origen, regla SPA y función de borde. Revisa logs y regiones.                |
-
-En hosting puramente estático sin sustitución elimina el marcador de nonce y genera hashes CSP por build de estilos inline necesarios o extrae todo el CSS. Probar sobre el destino antes de liberar. El host de archivos sin cabeceras configurables no cumple este perfil. COOP y CORP pueden interferir con autenticación o recursos externos. Evalúa COEP solo si necesitas aislamiento entre orígenes.
-
-Despliega por digest, conserva imagen, configuración y checksums previos. Publica assets antes del HTML, prueba health, acceso y rutas profundas. Ante regresión restaura imagen y configuración juntas, invalida index/config y conserva chunks anteriores durante la transición. No hay publicación automática.
+Para https://cuentas.example y https://api.example usa base https://api.example/api/v1 exclusivamente con credentials true para habilitar Bearer. Cambia solo connect-src a `connect-src 'self' https://api.example`. Configura trusted_hosts con api.example y cors_allowed_origins con https://cuentas.example. Permite GET, POST, PATCH, DELETE y preflight OPTIONS. Admite Authorization, Content-Type y X-Request-ID. El CORS actual de FastAPI admite X-Correlation-ID pero omite X-Request-ID. Hace falta autorizar esta cabecera en el backend o en un gateway que gestione CORS antes de separar dominios. Mantén las cookies omitidas, sin comodines ni redirecciones. La entrega usa un único origen.

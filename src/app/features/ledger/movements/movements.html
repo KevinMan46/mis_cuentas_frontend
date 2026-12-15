@@ -1,0 +1,42 @@
+<table>
+  <thead>
+    <tr>
+      <th>Fecha</th>
+      <th>Descripción</th>
+      <th>Importe</th>
+      <th>Acciones</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (row of history(); track row.id) {
+      <tr>
+        <td>
+          {{ date(row.created_at) }}
+          @if (row.updated_at) {
+            <p>Actualizado {{ date(row.updated_at) }}</p>
+          }
+        </td>
+        <td>
+          {{ row.input_desc || 'Sin descripción' }}
+          <a [routerLink]="['/cuentas', row.account_id]">Cuenta #{{ row.account_id }}</a>
+        </td>
+        <td [class]="tone(cents(row.input_amount))">
+          {{ soles(cents(row.input_amount), true) }}
+        </td>
+        <td>
+          <div class="bar">
+            <button (click)="inspect.emit({ row, remove: false })" [disabled]="loading()">
+              Editar</button
+            ><button (click)="inspect.emit({ row, remove: true })" [disabled]="loading()">
+              Eliminar
+            </button>
+          </div>
+        </td>
+      </tr>
+    } @empty {
+      <tr>
+        <td colspan="4">{{ loading() ? 'Cargando…' : 'Sin movimientos' }}</td>
+      </tr>
+    }
+  </tbody>
+</table>

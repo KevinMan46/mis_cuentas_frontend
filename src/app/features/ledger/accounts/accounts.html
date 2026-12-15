@@ -1,0 +1,49 @@
+<table>
+  <thead>
+    <tr>
+      <th>Cuenta</th>
+      <th>Cliente</th>
+      <th>Inicial</th>
+      <th>Saldo actual</th>
+      <th>Movimiento</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (acc of accounts(); track acc.id) {
+      @let b = cents(acc.balance);
+      <tr>
+        <td>
+          <a [routerLink]="['/cuentas', acc.id]">{{ title(acc) }}</a>
+        </td>
+        <td>
+          <a [routerLink]="['/clientes', acc.client_id]">{{
+            names().get(acc.client_id) || '#' + acc.client_id
+          }}</a>
+        </td>
+        <td>Inicial {{ soles(cents(acc.initial_amount)) }}</td>
+        <td [class]="tone(b)">{{ state(b) }} · {{ soles(b) }}</td>
+        <td>
+          <div class="bar">
+            <button
+              class="positive"
+              aria-label="Aumentar saldo"
+              (click)="quick.emit({ account: acc, negative: false })"
+            >
+              +</button
+            ><button
+              class="negative"
+              aria-label="Disminuir saldo"
+              (click)="quick.emit({ account: acc, negative: true })"
+            >
+              −
+            </button>
+          </div>
+        </td>
+      </tr>
+    } @empty {
+      <tr>
+        <td colspan="5">Aún no hay cuentas.</td>
+      </tr>
+    }
+  </tbody>
+</table>

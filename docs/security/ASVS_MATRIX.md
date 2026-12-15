@@ -1,3 +1,18 @@
+# Controles del producto
+
+| Área       | Implementación                                                       | Evidencia                                  |
+| ---------- | -------------------------------------------------------------------- | ------------------------------------------ |
+| Sesión     | Bearer verificado, revocación y generación de sesión                 | core/http.spec.ts, app.spec.ts             |
+| Acceso     | Guard con ledger:manage y autorización en servidor                   | core/security.spec.ts, tests/isolated.py   |
+| Validación | Identificadores, céntimos y PATCH limitado                           | ledger.spec.ts                             |
+| Transporte | Allowlist, CSP y proxy restringido                                   | core/http.spec.ts, scripts/smoke.mjs       |
+| Lógica     | Confirmación de borrados, bloqueo de duplicados y respuesta incierta | tests/e2e/app.spec.ts, ledger.spec.ts      |
+| Operación  | HTTPS, CORS y hosts                                                  | Pendiente en la infraestructura de destino |
+
+Esta matriz expresa trazabilidad interna. No constituye certificación ASVS.
+
+## Referencia de la plantilla
+
 # Controles orientados a ASVS 5.0 nivel 2
 
 Matriz por tema y capítulo, no auditoría requisito por requisito. El responsable del producto debe fijar versión y trazabilidad completa del [estándar](https://asvs.owasp.org/) con criterios de aplicabilidad.

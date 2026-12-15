@@ -1,9 +1,9 @@
 {
-  "name": "angular-template-frontend",
+  "name": "mis_cuentas_frontend",
   "version": "1.0.0",
   "scripts": {
     "ng": "ng",
-    "start": "node scripts/demo.mjs --dev",
+    "start": "ng serve --proxy-config scripts/proxy.json",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test --watch=false",
@@ -18,7 +18,7 @@
     "e2e": "playwright test",
     "bootstrap": "node scripts/bootstrap.mjs",
     "test:generator": "node --test scripts/bootstrap.test.mjs",
-    "docker": "docker build -t angular-template-frontend:local .",
+    "docker": "docker build -t mis-cuentas-frontend:local .",
     "security": "npm audit --audit-level=high && npm audit --prefix contracts --audit-level=high",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run architecture && npm run contracts:check && npm run coverage && npm run build && npm run e2e && npm run test:generator && npm run security"
   },

@@ -411,3 +411,195 @@ progress {
   width: 100%;
   accent-color: var(--accent);
 }
+
+.workspace main {
+  padding: clamp(1rem, 3vw, 3rem);
+  max-width: 1300px;
+}
+.brand .pi {
+  background: var(--deep);
+  color: white;
+  padding: 0.68rem;
+  border-radius: 0.8rem;
+}
+.bar {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+.heading {
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.25rem;
+}
+.heading h1,
+dialog h2 {
+  margin: 0;
+}
+main button:not(.icon),
+main select {
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 12px;
+  padding: 0.55rem 0.9rem;
+  font-weight: 600;
+}
+main button:not(.primary, .icon),
+main select {
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+main select {
+  display: block;
+  width: 100%;
+  margin-top: 0.4rem;
+  height: 52px;
+}
+main button[aria-pressed='true'] {
+  background: var(--tint);
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+main a:not(.panel) {
+  color: var(--accent);
+  font-weight: 600;
+}
+main a:hover {
+  text-decoration: underline;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr;
+  gap: 1rem;
+}
+.metrics section {
+  display: grid;
+  gap: 0.6rem;
+  padding: 1.5rem;
+  margin: 0;
+  border-radius: 18px;
+  min-width: 0;
+}
+.metrics .hero {
+  background: linear-gradient(120deg, #064c4a, #00685e);
+  color: white;
+}
+.metrics b,
+.amount {
+  font-size: clamp(1.3rem, 2.2vw, 2rem);
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+.positive {
+  color: var(--accent);
+  font-weight: 650;
+}
+.negative {
+  color: var(--danger);
+  font-weight: 650;
+}
+table {
+  background: var(--paper);
+  border-radius: 16px;
+  overflow: hidden;
+  margin: 1.2rem 0;
+  font-variant-numeric: tabular-nums;
+}
+th {
+  background: var(--tint);
+}
+dialog {
+  max-height: 92dvh;
+  padding: clamp(1rem, 3vw, 1.7rem);
+}
+dialog h2 {
+  margin-bottom: 1rem;
+}
+dialog input.cash {
+  font-size: 1.6rem;
+  font-weight: 650;
+}
+label,
+fieldset,
+select,
+.bar > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.bar > label {
+  flex: 1 1 150px;
+}
+fieldset:disabled {
+  opacity: 1;
+}
+@media (max-width: 850px) {
+  .metrics {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem;
+  }
+  .metrics section {
+    padding: 1rem;
+  }
+  .metrics .hero {
+    grid-column: span 2;
+  }
+  table,
+  tbody,
+  tr,
+  td {
+    display: block;
+    background: transparent;
+    max-width: none;
+  }
+  thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    overflow: hidden;
+  }
+  tr {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    margin-bottom: 0.8rem;
+    padding: 0.85rem;
+  }
+  td {
+    border: 0;
+    padding: 0.2rem;
+  }
+  td:first-child {
+    font-size: 1.06rem;
+    font-weight: 600;
+  }
+  td .bar {
+    margin-top: 0.35rem;
+  }
+}
+@media (max-width: 540px) {
+  header {
+    padding: 0 0.7rem;
+  }
+  header:has(details) .control {
+    display: none;
+  }
+  .brand {
+    font-size: 1rem;
+    gap: 0.45rem;
+  }
+  main input,
+  main select {
+    font-size: 16px;
+  }
+  .heading button {
+    width: 100%;
+  }
+}
+
+app-dashboard,
+app-accounts,
+app-clients,
+app-movements {
+  display: block;
+  min-width: 0;
+}

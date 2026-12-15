@@ -23,12 +23,15 @@ export class App {
   page = toSignal(
     this.router.events.pipe(
       filter((e) => e instanceof NavigationEnd),
-      map(() => this.router.url.split(/[?#]/)[0].slice(1) || 'home'),
+      map(() => this.router.url.split(/[?#]/)[0].slice(1).split('/')[0] || 'home'),
     ),
     { initialValue: 'home' },
   );
   links = computed(() =>
-    this.ui.config.features.filter((f) => this.access.allows({ permission: f + '.read' })),
+    this.ui.config.features.includes('ledger') &&
+    this.access.allows({ permission: 'ledger:manage' })
+      ? ['clientes', 'cuentas', 'movimientos', 'ajustes']
+      : [],
   );
   constructor() {
     this.router.events

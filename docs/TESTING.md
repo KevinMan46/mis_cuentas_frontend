@@ -1,7 +1,14 @@
-# Pruebas y evidencia
+# Verificación
 
-`npm run check` exige dos instalaciones ci, Chromium y puerto 4311 libre. Los tests de cobertura V8 ejercitan servicios, políticas, vistas y HTTP de prueba. Se exige al menos 80 % global de líneas y sentencias. Revisa funciones y ramas por separado. La métrica cubre archivos instrumentados por Angular, sin mezclar E2E ni scripts Node. Ejecuta `npm run ng -- test --watch=false --include=src/app/core/http.spec.ts` para enfocar transporte.
+Instala ambas dependencias con npm ci y npm ci --prefix contracts. Instala Chromium con `npx playwright install chromium`. Ejecuta `npm run test` para Vitest y `npm run check` para formato, lint, tipos, arquitectura, contratos, cobertura, build, Playwright, generador y auditorías. El mínimo global es 80 % en líneas y sentencias. Para repetir solo el navegador usa `npm run build` y `npm run e2e`.
 
-Tras build, `npm run e2e` inicia el servidor local, revisa la SPA real y lo detiene. Si falla inspecciona test-results sin publicar datos. Para reproducir la prueba del derivado, crea un nombre nuevo sin example, instala y ejecuta build y e2e en su carpeta. `npm run test:generator` ensaya entradas inválidas y colisiones.
+Playwright sirve el build con CSP en 127.0.0.1:4311. Las rutas simuladas viven en tests/e2e. Las pruebas comprueban login, expiración, edición, movimientos consecutivos, 409, saldo, cierre, foco, teclado, axe y anchos de 320 a 1440 px.
 
-El smoke del contenedor requiere PORT apuntando al puerto publicado y `node scripts/smoke.mjs`. Las pruebas locales no reemplazan contratos reales, validación de CSRF por servidor, callbacks del proveedor, API cross-origin, navegadores adicionales, concurrencia o pruebas manuales de accesibilidad.
+Para repetir la integración adicional desde el producto en PowerShell con Docker y el entorno del backend instalado
+
+```powershell
+$backend = Resolve-Path ../../fastapi/mis_cuentas
+& "$backend/.venv/Scripts/python.exe" -B tests/isolated.py $backend
+```
+
+El script crea una MariaDB 11.4 temporal en memoria con puerto aleatorio de loopback, inicializa tablas con los modelos SQLAlchemy, provisiona un administrador efímero e inicia la aplicación FastAPI original. Playwright redirige las peticiones del flujo a ese puerto. Al terminar se detienen el servidor y el contenedor. No se conecta a bases existentes. Esta prueba no valida migraciones Alembic, TLS público ni la infraestructura de producción.

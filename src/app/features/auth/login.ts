@@ -30,18 +30,21 @@ import { problem } from '../../core/http';
           />
         }
       </svg>
-      <div class="art-label"><i class="pi pi-th-large"></i> {{ t('space') }}</div>
+      <div class="art-label">
+        <i aria-hidden="true" class="pi pi-wallet"></i> {{ ui.config.name }}
+      </div>
     </div>
     <form [formGroup]="form" (ngSubmit)="submit()" class="grid gap-5">
       <div>
-        <h1>{{ t('welcome') }}</h1>
+        <h1>{{ ui.config.name }}</h1>
         @if (local) {
           <p>{{ t('intro') }}</p>
         }
       </div>
       @if (local) {
         <label
-          >{{ t('username') }}<input autocomplete="username" formControlName="username" required />
+          >{{ t('username')
+          }}<input maxlength="64" autocomplete="username" formControlName="username" required />
           @if (form.controls.username.touched && form.controls.username.invalid) {
             <small role="alert">{{ t('required') }}</small>
           }
@@ -50,6 +53,7 @@ import { problem } from '../../core/http';
           <label for="password">{{ t('password') }}</label>
           <div class="relative">
             <input
+              maxlength="128"
               id="password"
               [type]="visible() ? 'text' : 'password'"
               autocomplete="current-password"
@@ -62,7 +66,7 @@ import { problem } from '../../core/http';
               (click)="visible.set(!visible())"
               [attr.aria-label]="t(visible() ? 'hide' : 'show')"
             >
-              <i [class]="visible() ? 'pi pi-eye-slash' : 'pi pi-eye'"></i>
+              <i aria-hidden="true" [class]="visible() ? 'pi pi-eye-slash' : 'pi pi-eye'"></i>
             </button>
           </div>
           @if (form.controls.password.touched && form.controls.password.invalid) {
@@ -74,11 +78,9 @@ import { problem } from '../../core/http';
         <p role="alert">{{ t(error()) }}</p>
       }
       <button class="primary" type="submit" [disabled]="pending()">
-        {{ t(pending() ? 'loading' : 'login') }} <i class="pi pi-arrow-right"></i>
+        {{ t(pending() ? 'loading' : 'login') }}
+        <i aria-hidden="true" class="pi pi-arrow-right"></i>
       </button>
-      @if (ui.config.environment === 'local') {
-        <p class="hint"><i class="pi pi-info-circle"></i> {{ t('demo') }}</p>
-      }
     </form>
   </section>`,
 })
@@ -90,7 +92,7 @@ export class Login {
   router = inject(Router);
   local = ['cookie', 'bearer'].includes(this.session.auth.profile);
   form = inject(NonNullableFormBuilder).group({
-    username: ['', [nonBlank]],
+    username: ['', [nonBlank, Validators.pattern(/^[a-zA-Z0-9_.-]{1,64}$/)]],
     password: ['', Validators.required],
   });
   pending = signal(false);

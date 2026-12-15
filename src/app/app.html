@@ -2,22 +2,15 @@
 <header class="flex items-center gap-3">
   @if (access.user()) {
     <button class="icon" (click)="toggle()" [attr.aria-label]="t('menu')">
-      <i class="pi pi-bars"></i>
+      <i aria-hidden="true" class="pi pi-bars"></i>
     </button>
   }
   <a class="brand flex items-center gap-3" routerLink="/"
-    ><span class="mark" aria-hidden="true"></span>{{ ui.config.name }}</a
+    ><span class="pi pi-wallet" aria-hidden="true"></span>{{ ui.config.name }}</a
   >
   <div class="grow"></div>
   <label class="control"
-    ><i class="pi pi-globe"></i
-    ><select [attr.aria-label]="t('language')" [(ngModel)]="ui.language">
-      <option value="es">ES</option>
-      <option value="en">EN</option>
-    </select></label
-  >
-  <label class="control"
-    ><i class="pi pi-sun"></i
+    ><i aria-hidden="true" class="pi pi-sun"></i
     ><select [attr.aria-label]="t('theme')" [(ngModel)]="ui.theme">
       @for (mode of ['system', 'light', 'dark']; track mode) {
         <option [value]="mode">{{ t(mode) }}</option>
@@ -40,13 +33,26 @@
 <div [class.workspace]="access.user()" [class.collapsed]="collapsed()">
   @if (access.user()) {
     <aside [class.open]="expanded()">
-      <nav class="grid gap-2">
+      <nav aria-label="Principal" class="grid gap-2">
         <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
-          ><i class="pi pi-home"></i>{{ t('home') }}</a
+          ><i aria-hidden="true" class="pi pi-home"></i>{{ t('home') }}</a
         >
         @for (link of links(); track link) {
           <a [routerLink]="'/' + link" routerLinkActive="active"
-            ><i class="pi pi-folder"></i>{{ t(link) }}</a
+            ><i
+              aria-hidden="true"
+              [class]="
+                'pi pi-' +
+                (link === 'clientes'
+                  ? 'users'
+                  : link === 'cuentas'
+                    ? 'wallet'
+                    : link === 'movimientos'
+                      ? 'history'
+                      : 'cog')
+              "
+            ></i
+            >{{ t(link) }}</a
           >
         }
       </nav>
@@ -54,9 +60,11 @@
   }
   <main tabindex="-1" #main id="main">
     @if (access.user()) {
-      <nav class="crumb">
-        <a routerLink="/">{{ t('space') }}</a> / {{ t(page()) }}
-      </nav>
+      @if (links().includes(page())) {
+        <nav aria-label="Ubicación" class="crumb">
+          <a routerLink="/">Inicio</a> / {{ t(page()) }}
+        </nav>
+      }
     }
     @if (ui.notice()) {
       <p role="alert">{{ t(ui.notice()) }}</p>

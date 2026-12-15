@@ -1,22 +1,15 @@
-# Integrar REST
+# Integración FastAPI
 
-Una API Java, Go, Python o de cualquier otro stack puede implementar el mismo contrato o usar un adaptador local de la feature. El primer destino contiene identidad. Cada entrada apis declara base, credentials y timeout en ms (500–60000). No solapar prefijos. Ejemplo con API pública adicional:
+[Snapshot](../contracts/ledger.json) generado con el código de FastAPI del repositorio mis_cuentas, en modo testing, sin leer .env ni abrir una conexión. Para reproducirlo ejecuta desde el backend con su entorno virtual e indica una ruta temporal de salida.
 
-```json
-[
-  { "base": "/api", "credentials": true, "timeout": 12000 },
-  { "base": "https://public.example.org/v1", "credentials": false, "timeout": 5000 }
-]
+```sh
+python -B -c "from app.main import create_app,Settings; import json,sys; app=create_app(Settings(_env_file=None,app_env='testing',database_url='mysql+asyncmy://localhost/unused')); json.dump(app.openapi(),open(sys.argv[1],'w',encoding='utf8'),indent=2)" ledger-review.json
 ```
 
-Amplía connect-src por origen y CORS por método y cabeceras necesarias, incluido X-Request-ID. Los perfiles cookie/BFF exigen bases relativas para destinos con credenciales y origen externo para públicos. Una instancia usa un solo perfil. Nunca envíes un bearer a una segunda audiencia sin contrato común. Usa otro cliente aislado si cada destino exige identidad distinta. Los identificadores solo admiten caracteres seguros, sin puntos ni separadores codificados. Usa HttpParams para parámetros no sensibles.
+Revisa la diferencia, sustituye contracts/ledger.json con el esquema aprobado y ejecuta `npm run contracts` y `npm run contracts:check`. El generador conserva la lista de orígenes HTTPS permitidos y rechaza referencias no locales. Los tipos generados describen el transporte. Los modelos adaptan ID y cursor uint64 a cadenas con rango 1 a 18446744073709551615. HttpClient pide texto y JSON.parse recupera el lexema numérico con context.source. Si falta ese soporte se rechazan números inseguros. Nunca reformatees el snapshot con una herramienta que redondee enteros JSON.
 
-## Contratos
+Bajo /api/v1, clients acepta GET y POST. accounts global acepta GET. clients/{id}/accounts y accounts/{id}/inputs admiten GET y POST. clients/{id}/inputs y clients/{id}/balance admiten GET. Cada recurso individual usa GET, PATCH y DELETE. No existe listado global de movimientos. Consulta [sesión](AUTHENTICATION.md).
 
-Copia un snapshot OpenAPI JSON autocontenido en contracts/example.json o añade una URL HTTPS exacta a contracts/allowed.json tras revisión, define CONTRACT_URL y ejecuta `npm run contracts -- --fetch`. Revisa el diff antes de aceptar el origen y evita refs remotas no confiables. Ejecuta `npm run contracts` y `npm run contracts:check`. Los tipos se escriben en src/app/generated/api.ts. El CI compara contra la base del PR con oasdiff. En derivados sin ejemplo adapta generate.mjs, el checkout del PR y las rutas del snapshot al primer contrato nuevo.
+Las lecturas usan limit=50 y before_id. Al cargar catálogos se siguen hasta 20 páginas por listado. Si falta información quedan ocultos los totales y se pueden pedir más páginas. El historial se pagina de una en una. El cliente descarta resultados obsoletos al cambiar de selección. La paginación carece de aislamiento entre peticiones. Si hay escrituras concurrentes vuelve a consultar los datos.
 
-El ejemplo usa GET items con page, limit, filter y sort, retorno {items,total}. POST items y PUT items/id reciben {name}. DELETE items/id devuelve 204. parsePage verifica respuestas desconocidas. Adapta un envelope en map antes de validar. Para 204 usa void, para binarios responseType blob. Convierte códigos de Problem Details o errores por campo mediante una tabla local de claves traducidas, sin reflejar detail ni mensajes arbitrarios. El mapping predeterminado está en core/http.ts.
-
-Solicita int64 y decimales como texto JSON desde el origen. Después de JSON.parse un número grande ya pudo perder precisión. identifier acepta UUID y cadenas seguras. minorUnits convierte texto decimal sin redondeo a bigint con escala explícita. Serializa bigint como cadena. Usa ISO 8601 con offset para instantes y YYYY-MM-DD para fechas civiles. Distingue ausente de null y rechaza enums desconocidos en límites críticos.
-
-Solo GET reintenta hasta dos veces para 429/502/503/504. Respeta Retry-After hasta 15 s, después entrega el error al usuario. Para mutaciones acordadas usa `new HttpContext().set(IDEMPOTENCY, crypto.randomUUID())`, reutiliza la misma clave para el mismo intento lógico y exige deduplicación en servidor.
+Para crecer se recomienda incorporar al servidor un agregado transaccional por cliente, búsquedas paginadas, control de versión para PATCH, claves de idempotencia para POST e IDs como cadenas. Estas propuestas no son rutas activas.

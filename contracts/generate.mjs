@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import openapiTS, { astToString } from 'openapi-typescript';
-const file = 'contracts/example.json',
+const file = 'contracts/ledger.json',
   out = 'src/app/generated/api.ts';
 function validate(schema) {
   if (!schema?.openapi?.startsWith('3.') || !schema.paths) throw Error('OpenAPI 3 requerido');
@@ -15,7 +15,7 @@ function validate(schema) {
   return openapiTS(schema);
 }
 if (!existsSync(file) && !process.argv.includes('--fetch')) {
-  if (existsSync(out) || existsSync('src/app/features/example')) throw Error('Falta el snapshot');
+  if (existsSync(out) || existsSync('src/app/features/ledger')) throw Error('Falta el snapshot');
   process.exit(0);
 }
 if (process.argv.includes('--fetch')) {
@@ -31,9 +31,10 @@ if (process.argv.includes('--fetch')) {
     throw Error('Origen no aprobado');
   const r = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(15000) });
   if (!r.ok) throw Error('Contrato no disponible');
-  const data = await r.json();
+  const raw = await r.text();
+  const data = JSON.parse(raw);
   await validate(data);
-  writeFileSync(file, JSON.stringify(data, null, 2) + '\n');
+  writeFileSync(file, raw + '\n');
 }
 const schema = JSON.parse(readFileSync(file));
 const source = astToString(await validate(schema));

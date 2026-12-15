@@ -1,0 +1,45 @@
+<table>
+  <thead>
+    <tr>
+      <th>Nombre</th>
+      <th>Teléfono</th>
+      <th>Saldo neto</th>
+      <th>Estado</th>
+      <th>Movimiento</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (person of people(); track person.id) {
+      @let b = balance(person.id);
+      <tr>
+        <td>
+          <a [routerLink]="['/clientes', person.id]">{{ fullname(person) }}</a>
+        </td>
+        <td>{{ person.phone || 'Sin teléfono' }}</td>
+        <td [class]="tone(b)">{{ complete() ? soles(b) : '—' }}</td>
+        <td>{{ complete() ? state(b) : '—' }}</td>
+        <td>
+          <div class="bar">
+            <button
+              class="positive"
+              aria-label="Aumentar saldo"
+              (click)="quick.emit({ client: person.id, negative: false })"
+            >
+              +</button
+            ><button
+              class="negative"
+              aria-label="Disminuir saldo"
+              (click)="quick.emit({ client: person.id, negative: true })"
+            >
+              −
+            </button>
+          </div>
+        </td>
+      </tr>
+    } @empty {
+      <tr>
+        <td colspan="5">No hay clientes para mostrar.</td>
+      </tr>
+    }
+  </tbody>
+</table>

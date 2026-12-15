@@ -1,21 +1,18 @@
-# Plan y continuidad · 14 de diciembre de 2026
+# Mis Cuentas · 15 diciembre 2026
 
-| Fase               | Estado y decisiones                                                                                                                                                                     |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1. Análisis        | Directorio inicialmente vacío, Git inicializado. Node 25 del host no compatible. Se usó 24.24.0 en entorno temporal sin cambiar la instalación global. Arquitectura y STRIDE definidos. |
-| 2. Fundación       | CLI 22 en raíz con strict y strictTemplates. Se aisló TS 5 para OpenAPI tras conflicto de peers. Build de base, 2 pruebas CLI y audit pasaron tras corregir instalación.                |
-| 3. Infraestructura | Config runtime, API, idioma, errores y contrato. Se corrigió referencia a CSS de plantilla eliminada.                                                                                   |
-| 4. Seguridad       | Perfiles, cancelación, destinos, permisos y CSRF. Cinco pruebas iniciales propias y auditoría correctas. Se corrigió la opción de credenciales tras aviso NG02819 en desarrollo.        |
-| 5. UI y ejemplo    | CRUD remoto, formularios, filtros y layout. Primer intento PrimeNG falló con Trusted Types. Decisión 002 conserva la CSP y usa controles nativos.                                       |
-| 6. Opcionales      | Archivos y cuatro perfiles implementados en cliente. OIDC probado con dobles de biblioteca. IdP y BFF reales pendientes por producto.                                                   |
-| 7. Calidad         | Pruebas HTTP e integración, CI, generador y derivado. Corregidos mocks de router y OIDC y sincronización E2E. Objetivo global de líneas y sentencias superado.                          |
-| 8. Entrega         | Nginx sin root, Docker, smoke y documentación. Escaneo de Alpine motivó parche explícito de BusyBox. Resultados en docs/REPORT.md.                                                      |
+1. Producto generado con Bearer. Esquema extraído de create_app en modo testing sin conexión.
+2. Adaptar sesión, proxy y navegación.
+3. Implementar ledger, céntimos exactos, cursores y diálogos.
+4. Probar flujos, accesibilidad, Docker y documentar evidencia y riesgos.
 
-Las validaciones se realizaron progresivamente y en conjunto. No se ejecutó la matriz completa de CI en cada fase. El servidor de demo solo se ejecuta localmente. No se han realizado commits, publicación en GitHub ni despliegue externo.
+## Resultados
 
-## Continuación
+Contrato obtenido, perfil Bearer, rutas, edición financiera, pruebas y proxy implementados. Flujo verificado con FastAPI y MariaDB temporal. Revisar docs/REPORT.md antes de publicar. Pendientes de infraestructura: red y TLS, revisión del snapshot por el responsable y ejecución remota de CI.
 
-- Evaluar licencia de distribución del código propio y decidir si un producto requiere PrimeNG con licencia.
-- Ejecutar los jobs remotos, verificar callbacks, revocación y autorización real antes de publicar.
-- Medir rendimiento y accesibilidad con dispositivos y lectores reales. Revisar el catálogo antes de implementar extensiones.
-- Consultar README, docs/REPORT.md y docs/security/SECURITY_REPORT.md. Repetir npm run check tras cambios y smoke si se modifica hosting.
+El generador del derivado excluye PRODUCT.md de la copia inicial para evitar una colisión al escribir el nombre nuevo. La prueba enfocada pasó después del cambio. El informe recoge las verificaciones locales.
+
+Verificación final local completada. npm run check terminó con código 0 y el proxy de Angular conservó el 401 de auth/me. No se realizó despliegue externo.
+
+## Repositorio independiente
+
+Mis Cuentas ocupa la raíz de KevinMan46/mis_cuentas_frontend. El proyecto Angular y npm se llama mis_cuentas_frontend. Se conserva template-origin.json como referencia histórica. Desde la raíz pasaron npm run check, las 34 pruebas unitarias, los tres escenarios de navegador y la verificación de Docker y Nginx. Tras publicar, comprobar el commit mediante una clonación limpia.

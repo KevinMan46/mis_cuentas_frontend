@@ -19,9 +19,9 @@ it('navigates the standalone shell with a real bearer session flow and translate
     theme: 'system',
     version: '1',
     observability: false,
-    features: ['files'],
+    features: ['ledger'],
     apis: [{ base: '/api', timeout: 5000, credentials: true }],
-    auth: { profile: 'bearer', login: 'login', identity: 'me' },
+    auth: { profile: 'bearer', login: 'auth/login', identity: 'auth/me', logout: 'auth/logout' },
   });
   TestBed.configureTestingModule({
     providers: [...configuration(c).providers, provideHttpClientTesting()],
@@ -45,37 +45,32 @@ it('navigates the standalone shell with a real bearer session flow and translate
   }
   el.querySelector('button.primary').click();
   await Promise.resolve();
-  http.expectOne('/api/login').flush({ token: 'short' });
+  http
+    .expectOne('/api/auth/login')
+    .flush({ access_token: 'a'.repeat(43), expires_in: 3600, token_type: 'bearer' });
   await Promise.resolve();
-  http.expectOne('/api/me').flush({
-    name: 'Test',
-    expires: Date.now() + 20000,
-    roles: [],
-    permissions: ['files.read'],
-    scopes: [],
-    claims: {},
+  const expires_at = Math.floor(Date.now() / 1000) + 60;
+  http.expectOne('/api/auth/me').flush({ subject: 'tester', expires_at });
+  await vi.waitFor(() => {
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Resumen');
   });
-  await fixture.whenStable();
+  expect(app.access.user()?.expires).toBe(expires_at * 1000);
+  expect(app.links()).toContain('clientes');
+  for (const k of ['clients', 'accounts'])
+    http.expectOne('/api/' + k + '?limit=50').flush('{"items":[],"next_before_id":null}');
+  fixture.detectChanges();
+  expect(el.textContent).toContain('Resumen');
   el.querySelector('header button').click();
-  const selections = el.querySelectorAll('select');
-  selections[0].value = 'en';
-  selections[0].dispatchEvent(new Event('change'));
-  selections[1].value = 'dark';
-  selections[1].dispatchEvent(new Event('change'));
-  expect(app.ui.language()).toBe('en');
-  expect(app.ui.theme()).toBe('dark');
+  await router.navigateByUrl('/ajustes');
   fixture.detectChanges();
-  expect(app.links()).toEqual(['files']);
-  expect(el.textContent).toContain('Workspace');
-  await router.navigateByUrl('/files');
-  fixture.detectChanges();
-  expect(el.querySelector('main h1').textContent).toContain('Files');
+  expect(el.textContent).toContain('Español');
   await router.navigateByUrl('/not-found');
   fixture.detectChanges();
-  expect(el.textContent).toContain('Page not found');
+  expect(el.textContent).toContain('Página no encontrada');
   el.querySelector('details button').click();
+  http.expectOne('/api/auth/logout').flush(null, { status: 204, statusText: 'OK' });
   await fixture.whenStable();
-  fixture.detectChanges();
   expect(router.url).toBe('/login');
   http.verify();
   vi.unstubAllGlobals();

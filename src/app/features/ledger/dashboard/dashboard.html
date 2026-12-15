@@ -1,0 +1,15 @@
+<div class="metrics">
+  <section class="hero">
+    <span>Saldo neto</span><b>{{ soles(stats().net) }}</b
+    ><span>{{ stats().pending }} con pendientes</span>
+  </section>
+  <section class="panel">
+    <span>Me deben</span><b class="positive">{{ soles(stats().positive) }}</b>
+    <p>{{ clients() }} clientes</p>
+  </section>
+  <section class="panel">
+    <span>Yo debo</span><b class="negative">{{ soles(stats().negative) }}</b>
+    <p>{{ accounts() }} cuentas</p>
+  </section>
+</div>
+<p class="my-3">Saldos netos por persona, sumando todas sus cuentas.</p>

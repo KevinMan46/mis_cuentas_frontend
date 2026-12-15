@@ -16,6 +16,7 @@ test('rejects traversal, unsafe profiles and overwrites', () => {
   assert.equal(result.status, 0, result.stderr);
   try {
     assert.notEqual(run('--name', name).status, 0);
+    assert(fs.readFileSync(dir + '/PRODUCT.md', 'utf8').includes(name));
     assert(!fs.existsSync(dir + '/src/app/features/example'));
     assert(!fs.readFileSync(dir + '/scripts/demo.mjs', 'utf8').includes('Alpha'));
     assert.equal(spawnSync(process.execPath, ['--check', dir + '/scripts/demo.mjs']).status, 0);

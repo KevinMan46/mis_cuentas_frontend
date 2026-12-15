@@ -1,18 +1,17 @@
 {
-  "name": "Atlas",
-  "brand": "indigo",
+  "name": "Mis Cuentas",
+  "brand": "teal",
   "language": "es",
   "theme": "system",
   "environment": "production",
   "version": "1.0.0",
   "observability": false,
-  "features": ["example"],
-  "apis": [{ "base": "/api", "credentials": true, "timeout": 12000 }],
+  "features": ["ledger"],
+  "apis": [{ "base": "/api/v1", "credentials": true, "timeout": 12000 }],
   "auth": {
-    "profile": "cookie",
-    "login": "login",
-    "identity": "session",
-    "logout": "logout",
-    "csrf": "csrf"
+    "profile": "bearer",
+    "login": "auth/login",
+    "identity": "auth/me",
+    "logout": "auth/logout"
   }
 }

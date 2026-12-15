@@ -1,0 +1,159 @@
+@let d = draft(); @let r = d.item;
+<dialog #dialog aria-labelledby="editor-title" (cancel)="$event.preventDefault(); cancel()">
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <h2 id="editor-title">
+      {{ d.remove ? 'Eliminar' : r ? 'Editar' : d.kind === 'inputs' ? 'Registrar' : 'Crear' }}
+      {{ d.kind === 'clients' ? 'cliente' : d.kind === 'accounts' ? 'cuenta' : 'movimiento' }}
+    </h2>
+    @if (notice()) {
+      <p class="hint" role="status">{{ notice() }}</p>
+    }
+    <fieldset class="grid gap-3" [disabled]="pending() || uncertain()">
+      @if (partial()) {
+        <p>
+          Solo se muestran los registros cargados. Carga más antes de elegir si falta la cuenta o el
+          cliente.
+        </p>
+      }
+      @if (d.kind === 'clients') {
+        <label
+          >Nombres<input
+            formControlName="first"
+            autocomplete="off"
+            maxlength="191"
+            [readonly]="d.remove"
+            [required]="!r"
+        /></label>
+        <label
+          >Apellidos<input
+            formControlName="last"
+            maxlength="191"
+            [readonly]="d.remove"
+            [required]="!r"
+        /></label>
+        <label
+          >Teléfono opcional<input
+            type="tel"
+            maxlength="191"
+            formControlName="phone"
+            [readonly]="d.remove"
+        /></label>
+      } @else {
+        <fieldset class="grid gap-3" [disabled]="!!r">
+          <label
+            >Cliente<select formControlName="client" (change)="choose()">
+              <option value="">Selecciona un cliente</option>
+              @for (c of clients(); track c.id) {
+                <option [value]="c.id">{{ fullname(c) }} · #{{ c.id }}</option>
+              }
+            </select></label
+          >
+          @if (d.kind === 'inputs') {
+            <label
+              >Cuenta<select formControlName="account">
+                <option value="">Selecciona una cuenta</option>
+                @for (a of options; track a.id) {
+                  <option [value]="a.id">{{ title(a) }}</option>
+                }
+              </select></label
+            >
+            @if (v.client && !options.length && !r && !partial()) {
+              <button type="button" (click)="createAccount()">Crear primera cuenta</button>
+            }
+          }
+        </fieldset>
+        @if (d.kind === 'inputs') {
+          @if (selected; as a) {
+            <p>
+              Saldo actual <strong>{{ solesValue(a.balance) }}</strong>
+            </p>
+          }
+          @if (r) {
+            <p>Importe anterior {{ soles(previous, true) }}</p>
+          }
+          @if (!d.remove) {
+            <div class="flex gap-2">
+              @for (neg of [false, true]; track neg) {
+                <button
+                  type="button"
+                  [class]="neg ? 'negative grow' : 'positive grow'"
+                  [attr.aria-pressed]="v.negative === neg"
+                  (click)="form.controls.negative.setValue(neg)"
+                >
+                  {{ neg ? '− Disminuye' : '+ Aumenta' }}
+                </button>
+              }
+            </div>
+            <div class="flex flex-wrap gap-1">
+              @for (n of [10, 20, 50, 100, 200, 500]; track n) {
+                <button type="button" (click)="form.controls.amount.setValue(n.toString())">
+                  S/ {{ n }}
+                </button>
+              }
+            </div>
+          }
+        } @else if (r && !d.remove) {
+          <p>Corregir el saldo inicial modificará el saldo actual.</p>
+        }
+        @if (!d.remove || d.kind === 'accounts') {
+          <label
+            >{{ d.kind === 'accounts' ? 'Saldo inicial' : 'Importe' }} (S/)<input
+              class="cash"
+              formControlName="amount"
+              autocomplete="off"
+              inputmode="decimal"
+              maxlength="16"
+              [readonly]="d.remove"
+              placeholder="0.00"
+          /></label>
+          <small
+            >{{ d.kind === 'accounts' ? 'Hasta ±99 999 999,99' : 'De 0,01 a 999 999,99' }} · Máximo
+            dos decimales</small
+          >
+        }
+        <label
+          >Descripción opcional<input
+            formControlName="description"
+            maxlength="191"
+            [readonly]="d.remove"
+        /></label>
+        @if (d.kind === 'inputs' && estimate !== null) {
+          <div class="hint">
+            @if (!d.remove && amount !== null) {
+              Variación {{ soles(amount!, true) }} ·
+            }
+            Saldo estimado <strong>{{ soles(estimate!) }}</strong>
+          </div>
+        }
+      }
+      @if (r) {
+        <small>Creación {{ date(r.created_at) }} · Actualización {{ date(r.updated_at) }}</small>
+      }
+      @if (d.remove) {
+        <p>La eliminación es definitiva. ¿Deseas continuar?</p>
+      }
+    </fieldset>
+    @if (error()) {
+      <p role="alert">{{ error() }}</p>
+    }
+    <div class="bar mt-4">
+      <button type="button" [disabled]="pending()" (click)="cancel()">Cancelar</button>
+      <button type="submit" class="primary" [disabled]="pending() || uncertain()">
+        {{
+          pending()
+            ? 'Guardando…'
+            : d.remove
+              ? 'Confirmar eliminación'
+              : d.kind === 'inputs'
+                ? 'Guardar movimiento'
+                : 'Guardar'
+        }}
+      </button>
+      @if (!r && d.kind === 'inputs') {
+        <button type="button" (click)="submit(true)" [disabled]="pending() || uncertain()">
+          Guardar y registrar otro
+        </button>
+      }
+    </div>
+  </form>
+</dialog>

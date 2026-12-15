@@ -59,6 +59,7 @@ async function copy(dir = '') {
     const file = dir ? dir + '/' + node.name : node.name;
     if (
       (!dir && !roots.includes(file) && !allowed.test(file)) ||
+      file === 'PRODUCT.md' ||
       node.name === 'node_modules' ||
       node.name.startsWith('.env') ||
       /\.(pem|key|pfx)$/.test(file)

@@ -12,7 +12,7 @@ export const IDEMPOTENCY = new HttpContextToken(() => '');
 export function problem(err: unknown) {
   if (!(err instanceof HttpErrorResponse)) return 'invalid';
   const codes: Record<number, string> = {
-    0: 'offline',
+    0: err.error?.name === 'TimeoutError' ? 'timeout' : 'offline',
     400: 'bad',
     401: 'unauthorized',
     403: 'denied',
@@ -79,7 +79,8 @@ export const transport: HttpInterceptorFn = (request, next) => {
     }),
     tap({
       error: (e) => {
-        if (api.credentials && e.status === 401 && access.user()) access.clear(true);
+        if (api.credentials && e.status === 401 && active && access.user() === active)
+          access.clear(true);
       },
     }),
     takeUntil(

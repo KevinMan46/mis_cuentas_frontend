@@ -15,28 +15,30 @@ const identity = {
   claims: {},
   expires: Date.now() + 60000,
 };
-function setup(profile = 'bearer') {
+function setup(profile = 'bearer', ledger = false) {
   const data = config({
     brand: 'teal',
     version: '1',
     environment: 'local',
     theme: 'system',
-    language: 'en',
+    language: ledger ? 'es' : 'en',
     name: 'App',
     observability: false,
-    features: [],
+    features: ledger ? ['ledger'] : [],
     apis: [
       { base: '/api', credentials: true, timeout: 1000 },
       { base: 'https://public.example.org/v1', credentials: false, timeout: 2000 },
     ],
-    auth: {
-      profile,
-      login: 'login',
-      logout: 'logout',
-      identity: 'me',
-      csrf: 'csrf',
-      renew: 'renew',
-    },
+    auth: ledger
+      ? { profile, login: 'auth/login', identity: 'auth/me', logout: 'auth/logout' }
+      : {
+          profile,
+          login: 'login',
+          logout: 'logout',
+          identity: 'me',
+          csrf: 'csrf',
+          renew: 'renew',
+        },
   });
   TestBed.configureTestingModule({
     providers: [
@@ -129,3 +131,43 @@ it('coordinates renewal, keeps identity on 403 and clears it on 401', async () =
     expect(!!access.user()).toBe(status === 403);
   }
 });
+
+it.each([401, 403, 429])('denies ledger login on HTTP %i', async (status) => {
+  const { session, mock, access } = setup('bearer', true);
+  const result = session.login({ username: 'tester', password: 'test-only' });
+  await Promise.resolve();
+  mock
+    .expectOne('/api/auth/login')
+    .flush({ code: 'invalid_credentials' }, { status, statusText: 'Denied' });
+  await expect(result).rejects.toMatchObject({ status });
+  expect(access.token).toBe('');
+  expect(access.user()).toBeNull();
+});
+it.each(['bad', 'expired', 'failed', 'logout'])(
+  'does not retain a ledger identity after %s verification',
+  async (mode) => {
+    const { session, mock, access } = setup('bearer', true);
+    const result = session.login({ username: 'tester', password: 'test-only' });
+    await Promise.resolve();
+    mock.expectOne('/api/auth/login').flush({
+      access_token: 'x'.repeat(43),
+      token_type: 'bearer',
+      expires_in: mode === 'bad' ? 0 : 3600,
+    });
+    await Promise.resolve();
+    if (mode !== 'bad') {
+      const me = mock.expectOne('/api/auth/me');
+      expect(access.allows({ permission: 'ledger:manage' })).toBe(false);
+      if (mode === 'logout') {
+        const end = session.logout();
+        expect(me.cancelled).toBe(true);
+        mock.expectOne('/api/auth/logout').flush(null, { status: 503, statusText: 'Unavailable' });
+        await expect(end).rejects.toBeTruthy();
+      } else if (mode === 'expired') me.flush({ subject: 'tester', expires_at: 1 });
+      else me.flush(null, { status: 403, statusText: 'Denied' });
+    }
+    await expect(result).rejects.toBeTruthy();
+    expect(access.token).toBe('');
+    expect(access.user()).toBeNull();
+  },
+);

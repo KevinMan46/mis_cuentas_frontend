@@ -7,3 +7,7 @@
 5. Justifica dependencias por compatibilidad, mantenimiento, licencia y coste. Usa npm y lockfiles, sin forzar peers. Consulta docs/UPGRADING.md.
 6. Añade pruebas positivas y negativas, incluida accesibilidad cuando cambie UI. Ejecuta pruebas enfocadas y npm run check después de cambios relevantes. Verifica Docker al cambiar hosting. No silencies fallos ni rebajes umbrales.
 7. Mantén documentación, registro de riesgos, ADR y PLANS.md al día. Distingue resultados observados de tareas pendientes.
+
+## Reglas del producto
+
+Lee docs/MIS_CUENTAS.md, docs/API_INTEGRATION.md y ADR 011. Mantén ledger:manage, importes como cadenas decimales, cálculos con BigInt y cursores sin redondeo. Usa tests/isolated.py solo con la base efímera que crea. No ejecutes bootstrap aquí para modificar el producto.

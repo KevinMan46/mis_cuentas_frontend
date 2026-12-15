@@ -48,8 +48,20 @@ export function config(data: unknown): Config {
       ['es', 'en'].includes(c.language) &&
       ['dark', 'light', 'system'].includes(c.theme),
   );
-  ensure(Array.isArray(c.features) && c.features.every((f) => ['example', 'files'].includes(f)));
+  ensure(
+    Array.isArray(c.features) &&
+      c.features.every((f) => ['example', 'files', 'ledger'].includes(f)),
+  );
   ensure(['cookie', 'bearer', 'bff', 'oidc'].includes(a.profile) && simplePath(a.identity));
+  if (c.features.includes('ledger'))
+    ensure(
+      a.profile === 'bearer' &&
+        a.login === 'auth/login' &&
+        a.identity === 'auth/me' &&
+        a.logout === 'auth/logout' &&
+        !a.renew &&
+        c.language === 'es',
+    );
   for (const path of [a.login, a.logout, a.renew, a.csrf])
     if (path !== undefined) ensure(simplePath(path));
   if (a.profile === 'oidc') {
