@@ -1,0 +1,12 @@
+**/node_modules
+dist
+coverage
+.angular
+test-results
+playwright-report
+src/app/generated
+**/package-lock.json
+products
+*.cdx.json
+debug.*
+

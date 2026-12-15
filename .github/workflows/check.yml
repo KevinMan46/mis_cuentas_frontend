@@ -1,0 +1,77 @@
+name: Verify
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version-file: .nvmrc
+      - run: docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks@sha256:cdbb7c955abce02001a9f6c9f602fb195b7fadc1e812065883f695d1eeaba854 git /repo --redact
+      - run: npm ci --ignore-scripts && npm ci --prefix contracts --ignore-scripts
+      - run: npm audit signatures && npm audit signatures --prefix contracts
+      - run: npx playwright install --with-deps chromium
+      - run: npm run check
+      - name: Compare contracts
+        if: github.event_name == 'pull_request' && hashFiles('contracts/example.json') != ''
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if git cat-file -e "$BASE:contracts/example.json"; then
+            git show "$BASE:contracts/example.json" > previous.json
+            docker run --rm -v "$PWD:/work:ro" tufin/oasdiff@sha256:eeeec074d1184d26025746d5dc55518b70a2feabbaad701f7a6e5ed8d10c19f6 breaking /work/previous.json /work/contracts/example.json --fail-on ERR
+          fi
+      - name: Smoke test derived product
+        run: |
+          npm run bootstrap -- --name verify-product --features files
+          cd products/verify-product
+          npm ci --ignore-scripts
+          npm run build
+          npm run e2e
+      - run: |
+          npm sbom --sbom-format=cyclonedx > dependencies.cdx.json
+          npm query ':not(:root)' > licenses.json
+          find dist -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          docker compose config -q
+          npm run docker
+          docker run --rm --entrypoint nginx angular-template-frontend:local -t
+          docker run -d -p 127.0.0.1:8080:8080 angular-template-frontend:local
+          node scripts/smoke.mjs
+      - uses: aquasecurity/trivy-action@475ab18123c21804f6ef7a5d0f5c80d7f136cc78
+        with:
+          image-ref: angular-template-frontend:local
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+      - name: Passive scan of disposable local container
+        if: github.event_name == 'workflow_dispatch'
+        run: docker run --rm --network host ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://127.0.0.1:8080 -m 1
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: verification
+          path: |
+            *.cdx.json
+            licenses.json
+            SHA256SUMS
+            dist
+  sast:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+        with:
+          languages: javascript-typescript
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c

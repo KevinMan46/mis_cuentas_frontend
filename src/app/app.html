@@ -1,0 +1,66 @@
+<a class="skip" href="#main">{{ t('skip') }}</a>
+<header class="flex items-center gap-3">
+  @if (access.user()) {
+    <button class="icon" (click)="toggle()" [attr.aria-label]="t('menu')">
+      <i class="pi pi-bars"></i>
+    </button>
+  }
+  <a class="brand flex items-center gap-3" routerLink="/"
+    ><span class="mark" aria-hidden="true"></span>{{ ui.config.name }}</a
+  >
+  <div class="grow"></div>
+  <label class="control"
+    ><i class="pi pi-globe"></i
+    ><select [attr.aria-label]="t('language')" [(ngModel)]="ui.language">
+      <option value="es">ES</option>
+      <option value="en">EN</option>
+    </select></label
+  >
+  <label class="control"
+    ><i class="pi pi-sun"></i
+    ><select [attr.aria-label]="t('theme')" [(ngModel)]="ui.theme">
+      @for (mode of ['system', 'light', 'dark']; track mode) {
+        <option [value]="mode">{{ t(mode) }}</option>
+      }
+    </select></label
+  >
+  @if (access.user(); as user) {
+    <details>
+      <summary [attr.aria-label]="t('account')">{{ user.name.slice(0, 1).toUpperCase() }}</summary>
+      <div class="dropdown grid gap-3">
+        <strong>{{ user.name }}</strong>
+        @if (session.auth.renew) {
+          <button (click)="session.renew()">{{ t('renew') }}</button>
+        }
+        <button (click)="logout()">{{ t('logout') }}</button>
+      </div>
+    </details>
+  }
+</header>
+<div [class.workspace]="access.user()" [class.collapsed]="collapsed()">
+  @if (access.user()) {
+    <aside [class.open]="expanded()">
+      <nav class="grid gap-2">
+        <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
+          ><i class="pi pi-home"></i>{{ t('home') }}</a
+        >
+        @for (link of links(); track link) {
+          <a [routerLink]="'/' + link" routerLinkActive="active"
+            ><i class="pi pi-folder"></i>{{ t(link) }}</a
+          >
+        }
+      </nav>
+    </aside>
+  }
+  <main tabindex="-1" #main id="main">
+    @if (access.user()) {
+      <nav class="crumb">
+        <a routerLink="/">{{ t('space') }}</a> / {{ t(page()) }}
+      </nav>
+    }
+    @if (ui.notice()) {
+      <p role="alert">{{ t(ui.notice()) }}</p>
+    }
+    <router-outlet />
+  </main>
+</div>
