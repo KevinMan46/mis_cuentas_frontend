@@ -48,3 +48,9 @@ node_modules/
 /products/
 *.log
 *.cdx.json
+.vercel/
+.env
+.env.*
+repomix*.xml
+*.bak
+*.backup

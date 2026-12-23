@@ -94,6 +94,36 @@ it('omits credentials outside authorized APIs and rejects unknown destinations',
   expect(r.request.credentials).toBe('omit');
   r.flush([]);
 });
+it.each(['GET', 'POST', 'PATCH', 'DELETE'])(
+  'preserves ledger %s and its transport metadata',
+  async (method) => {
+    const { http, mock, access } = setup('bearer', true);
+    access.token = 'x'.repeat(43);
+    const url = '/api/clients/1?before_id=18446744073709551615';
+    const body = ['POST', 'PATCH'].includes(method) ? { first_name: 'Ana' } : null;
+    const result = firstValueFrom(
+      http.request(method, url, {
+        body,
+        headers: { 'X-Correlation-ID': 'test', 'Content-Type': 'application/json' },
+        context: new HttpContext().set(IDEMPOTENCY, 'operation'),
+      }),
+    );
+    const req = mock.expectOne(url);
+    expect(req.request.method).toBe(method);
+    expect(req.request.body).toEqual(body);
+    expect(req.request.credentials).toBe('omit');
+    expect(req.request.redirect).toBe('error');
+    expect(req.request.cache).toBe('no-store');
+    const headers = req.request.headers;
+    expect(headers.get('Authorization')).toBe('Bearer ' + access.token);
+    expect(headers.get('Content-Type')).toBe('application/json');
+    expect(headers.get('X-Request-ID')).toMatch(/^[a-f0-9-]{36}$/);
+    expect(headers.get('X-Correlation-ID')).toBe('test');
+    expect(headers.get('Idempotency-Key')).toBe('operation');
+    req.flush({ code: 'test' }, { status: 409, statusText: 'Conflict' });
+    await expect(result).rejects.toMatchObject({ status: 409, error: { code: 'test' } });
+  },
+);
 it.each(['cookie', 'bff'])('requires CSRF on writes in %s', async (profile) => {
   const { http, mock, session, access } = setup(profile);
   await expect(firstValueFrom(http.put('/api/items', {}))).rejects.toThrow('CSRF');

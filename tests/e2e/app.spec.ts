@@ -37,7 +37,11 @@ async function login(page: Page, ttl = 3600) {
     }
     if (path === 'clients/1/balance') return send({ client_id: 1, balance });
     if (path === 'clients/1') {
-      if (method === 'DELETE') return send({ code: 'has_children' }, 409);
+      if (method === 'DELETE') {
+        if (account) return send({ code: 'has_children' }, 409);
+        person = undefined;
+        return route.fulfill({ status: 204 });
+      }
       return send((person = { ...person, ...body }));
     }
     if (path === 'accounts' || path === 'clients/1/accounts') {
@@ -46,7 +50,11 @@ async function login(page: Page, ttl = 3600) {
       return list(account ? [{ ...account, balance }] : []);
     }
     if (path === 'accounts/2') {
-      if (method === 'DELETE') return send({}, 409);
+      if (method === 'DELETE') {
+        if (rows.length) return send({}, 409);
+        account = undefined;
+        return route.fulfill({ status: 204 });
+      }
       return send((account = { ...account, ...body, balance }));
     }
     if (path.endsWith('/inputs')) {
@@ -111,6 +119,79 @@ test('expiry clears private page', async ({ page }) => {
   await expect(page).toHaveURL(/expired/);
   await expect(page.getByText('Resumen')).toHaveCount(0);
 });
+test('reload loses the bearer and requires a new login', async ({ page }) => {
+  await login(page);
+  await page.reload();
+  await expect(page.getByLabel('Usuario')).toBeVisible();
+  expect(
+    await page.evaluate(async () => [
+      localStorage.length,
+      sessionStorage.length,
+      (await indexedDB.databases()).length,
+      (await navigator.serviceWorker.getRegistrations()).length,
+    ]),
+  ).toEqual([0, 0, 0, 0]);
+});
+
+for (const width of [390, 768, 1440]) {
+  test('navigation, lists, movement editor and deletion at ' + width, async ({ page }) => {
+    const violations: string[] = [];
+    page.on('console', (m) => {
+      if (/content security policy/i.test(m.text())) violations.push(m.type());
+    });
+    await page.setViewportSize({ width, height: 800 });
+    const fits = async () => {
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        width,
+      );
+    };
+    const click = (name: string) => btn(page, name).click();
+    const visit = async (name: string) => {
+      if (width < 960) await click('Menú');
+      await page.locator('aside').getByRole('link', { name }).click();
+      await expect(page.locator('h1')).toHaveText(name);
+    };
+    await page.goto('/login');
+    await expect(page.getByLabel('Usuario')).toBeVisible();
+    await fits();
+    await login(page);
+    await visit('Clientes');
+    await click('Nuevo cliente');
+    await page.getByLabel('Nombres', { exact: true }).fill('Ana');
+    await page.getByLabel('Apellidos').fill('Pérez');
+    await click('Guardar');
+    const person = page.getByRole('link', { name: 'Ana Pérez' });
+    await expect(person).toBeVisible();
+    await fits();
+    await person.click();
+    await click('Nueva cuenta');
+    await page.getByRole('dialog').getByLabel('Descripción').fill('Viaje');
+    await fits();
+    await click('Guardar');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await visit('Cuentas');
+    const account = page.getByRole('link', { name: /Viaje/ });
+    await expect(account).toBeVisible();
+    await fits();
+    await visit('Movimientos');
+    await click('Registrar movimiento');
+    await page.getByRole('dialog').getByLabel('Cliente').selectOption({ index: 1 });
+    await page.getByLabel('Importe').fill('0.01');
+    await fits();
+    expect(await page.locator('dialog').evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+    await click('Cancelar');
+    await visit('Cuentas');
+    await account.click();
+    for (const title of [/Viaje/, /Ana Pérez/]) {
+      await expect(page.locator('h1')).toHaveText(title);
+      await click('Eliminar');
+      await click('Confirmar eliminación');
+    }
+    await expect(page.locator('h1')).toHaveText('Clientes');
+    await expect(person).toHaveCount(0);
+    expect(violations).toEqual([]);
+  });
+}
 test('ledger lifecycle', async ({ page }) => {
   await login(page);
   const click = (s: string) => btn(page, s).click();

@@ -9,6 +9,12 @@
 | Denegación   | Timeout, paginación limitada, GET con reintentos acotados                 | Limitar tráfico por IP y monitorizar consultas agregadas.                                              |
 | Elevación    | Guards con permiso explícito y autorización FastAPI                       | Revalidar permisos por recurso si se amplía el modelo de administrador único.                          |
 
+## Vercel y el origen financiero
+
+Una rama puede modificar sus propias reglas. Solo main tiene despliegue Git habilitado y el build rechaza Preview. El responsable debe restringir colaboradores y despliegues manuales, revisar forks y proteger main fuera del repositorio. Nunca iniciar sesión desde una URL de revisión. Cada recurso requiere autorización en FastAPI.
+
+El proxy añade un segundo punto de caché y registro. Verificar Host, no-store en ambos proyectos, ausencia de HIT, eliminación de cookies y límites por IP después de cada cambio. Las rutas de detalle exponen identificadores en historial y registros de acceso. Evitar dispositivos compartidos y limitar retención. Ver [procedimiento y reversión](../VERCEL_DEPLOYMENT.md).
+
 ## Referencia de la plantilla
 
 # STRIDE · límites y flujos

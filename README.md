@@ -18,5 +18,6 @@ Abre http://localhost:4200. Se requiere el administrador configurado en el backe
 - [Contrato](docs/API_INTEGRATION.md) y [sesión](docs/AUTHENTICATION.md)
 - [Arquitectura](docs/ARCHITECTURE.md) y [riesgos](docs/security/THREAT_MODEL.md)
 - [Pruebas](docs/TESTING.md) y [despliegue](docs/DEPLOYMENT.md)
+- [Publicar en Vercel Hobby desde PowerShell](docs/VERCEL_DEPLOYMENT.md)
 
 Para continuar en una copia existente, guarda tus cambios y ejecuta `git pull --ff-only origin main` desde la raíz. Si cambiaron los lockfiles, repite las dos instalaciones. El backend se configura por separado.
